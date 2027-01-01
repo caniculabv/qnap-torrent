@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QNAP Torrent</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --primary: #2563eb;       /* Royal Blue */
+      --primary-dark: #1d4ed8;
+      --accent: #f97316;        /* Warm Orange */
+      --text: #0f172a;          /* Dark Slate */
+      --muted: #64748b;         /* Cool Grey */
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 40px; background: var(--surface); border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .brand { font-size: 24px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+    .speeds { display: flex; gap: 24px; font-size: 16px; font-weight: 700; }
+    .speed-down { color: var(--primary); display: flex; align-items: center; gap: 4px; }
+    .speed-up { color: var(--accent); display: flex; align-items: center; gap: 4px; }
+    .btn-primary {
+      background: var(--primary); color: #ffffff; border: none; padding: 10px 20px;
+      border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.2); transition: all 0.2s ease;
+    }
+    .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .container { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+    
+    .tabs-wrapper { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+    .tabs {
+      display: flex; gap: 8px; background: #e2e8f0; padding: 6px; border-radius: 14px;
+    }
+    .tab {
+      padding: 8px 18px; color: var(--muted); font-weight: 600; cursor: pointer;
+      border-radius: 10px; transition: all 0.15s ease; border: none; background: transparent; font-size: 14px;
+    }
+    .tab.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+    
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 24px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 24px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: var(--card-shadow); transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05); }
+    .card-top { margin-bottom: 20px; }
+    .title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; word-break: break-all;
+             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 48px; }
+    .badge {
+      display: inline-block; background: #eff6ff; color: var(--primary);
+      padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    }
+    
+    .card-progress { margin-bottom: 24px; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+    .progress-percent { color: var(--text); font-weight: 700; }
+    .bar-bg { height: 8px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.3s ease; }
+    .bar-fill.seeding { background: var(--accent); }
+    
+    .card-bottom { display: flex; justify-content: space-between; align-items: center; }
+    .status-text { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .status-text.downloading { color: var(--primary); }
+    .status-text.seeding { color: var(--accent); }
+    .status-text.completed { color: var(--success); }
+    
+    .actions { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--surface-hover); border-color: #cbd5e1; }
+    .icon-btn.danger:hover { color: var(--danger); background: #fef2f2; border-color: #fca5a5; }
+
+    /* Modern Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+      padding: 32px; width: 100%; max-width: 520px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+    }
+    .modal h2 { margin: 0 0 8px 0; font-size: 22px; font-weight: 800; }
+    .modal-subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+    
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 16px; padding: 40px 24px;
+      text-align: center; color: var(--muted); cursor: pointer; margin-bottom: 20px;
+      background: #f8fafc; font-size: 14px; transition: all 0.2s ease;
+    }
+    .dropzone:hover { border-color: var(--primary); background: #f1f5f9; }
+    .dropzone.drag { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+    
+    input[type="text"] {
+      width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: #f8fafc; color: var(--text); font-size: 14px; margin-bottom: 24px; transition: all 0.15s ease;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+    
+    .chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 28px; }
+    .chip {
+      padding: 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-weight: 600; cursor: pointer; text-align: center;
+      transition: all 0.15s ease; font-size: 14px;
+    }
+    .chip:hover { background: var(--surface-hover); }
+    .chip.selected { border-color: var(--primary); background: #eff6ff; color: var(--primary); font-weight: 700; }
+    .empty { text-align: center; color: var(--muted); padding: 80px 20px; grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">QNAP Torrent</div>
+    <div class="speeds">
+      <span class="speed-down" id="global-dl">↓ 0.0 MB/s</span>
+      <span class="speed-up" id="global-ul">↑ 0.0 MB/s</span>
+    </div>
+    <button class="btn-primary" onclick="openAddModal()">+ Add Torrent</button>
+  </header>
+
+  <div class="container">
+    <div class="tabs-wrapper">
+      <div class="tabs">
+        <button class="tab active" data-filter="All" onclick="setFilter('All')">All</button>
+        <button class="tab" data-filter="Active" onclick="setFilter('Active')">Active</button>
+        <button class="tab" data-filter="Completed" onclick="setFilter('Completed')">Completed</button>
+        <button class="tab" data-filter="Paused" onclick="setFilter('Paused')">Paused</button>
+      </div>
+    </div>
+    
+    <div class="cards-grid" id="list"></div>
+  </div>
+
+  <!-- Add Torrent Modal -->
+  <div class="modal-backdrop" id="add-modal">
+    <div class="modal">
+      <h2>Add Torrent</h2>
+      <div class="modal-subtitle">Upload a FileList torrent file or add a magnet link.</div>
+      
+      <label for="file-input" class="dropzone" id="dropzone" style="display:block;">
+        Drop your <strong>.torrent</strong> file here or click to browse
+      </label>
+      <input type="file" id="file-input" accept=".torrent,application/x-bittorrent" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="handleFileSelect(this.files[0])" />
+      
+      <input type="text" id="magnet-input" placeholder="Or paste a magnet:? link here..." />
+      
+      <div style="font-size:13px; font-weight:700; color:var(--text); margin-bottom:10px;">Destination Category</div>
+      <div class="chips" id="folder-chips">
+        <div class="chip selected" onclick="selectFolder(this, 'Filme')">Filme</div>
+        <div class="chip" onclick="selectFolder(this, 'Seriale')">Seriale</div>
+        <div class="chip" onclick="selectFolder(this, 'Desene Animate')">Desene Animate</div>
+        <div class="chip" onclick="selectFolder(this, 'General')">General</div>
+      </div>
+      <div style="display:flex; gap:12px; justify-content:flex-end;">
+        <button class="icon-btn" style="width:auto; padding:0 20px; font-size:14px; font-weight:600;" onclick="closeAddModal()">Cancel</button>
+        <button class="btn-primary" onclick="submitTorrent()">Start Download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-backdrop" id="del-modal">
+    <div class="modal">
+      <h2>Remove Torrent</h2>
+      <p style="color:var(--muted); font-size:14px; margin-bottom:24px;">How would you like to remove this torrent from your NAS?</p>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <button class="chip" onclick="confirmDelete(false)">Remove from client (keep files on NAS)</button>
+        <button class="chip" style="border-color:var(--danger); color:var(--danger);" onclick="confirmDelete(true)">Delete torrent AND downloaded files</button>
+        <button class="chip" style="font-weight:600;" onclick="closeDelModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function fmtSpeed(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB/s';
+    }
+    function fmtEta(sec) {
+      if (!sec || sec <= 0) return '';
+      if (sec < 60) return sec + 's left';
+      if (sec < 3600) return Math.round(sec / 60) + 'm left';
+      return (sec / 3600).toFixed(1) + 'h left';
+    }
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.filter === f));
+      refresh();
+    }
+    function selectFolder(el, cat) {
+      selectedCategory = cat;
+      document.querySelectorAll('#folder-chips .chip').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+    function openAddModal() {
+      selectedFile = null;
+      document.getElementById('magnet-input').value = '';
+      document.getElementById('dropzone').innerHTML = 'Drop your <strong>.torrent</strong> file here or click to browse';
+      document.getElementById('add-modal').style.display = 'flex';
+    }
+    function closeAddModal() { document.getElementById('add-modal').style.display = 'none'; }
+    function handleFileSelect(file) {
+      if (!file) return;
+      selectedFile = file;
+      document.getElementById('dropzone').innerHTML = 'Selected: <strong>' + file.name + '</strong>';
+    }
+
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('drag');
+      if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
+    });
+
+    async function submitTorrent() {
+      const fd = new FormData();
+      fd.append('category', selectedCategory);
+      if (selectedFile) fd.append('torrent', selectedFile);
+      else fd.append('magnet', document.getElementById('magnet-input').value);
+      const res = await fetch('/api/torrents/add', { method: 'POST', body: fd });
+      if (res.ok) { closeAddModal(); refresh(); }
+      else alert(await res.text());
+    }
+
+    async function togglePause(hash, isPaused) {
+      await fetch(`/api/torrents/${hash}/${isPaused ? 'resume' : 'pause'}`, { method: 'POST' });
+      refresh();
+    }
+    function openDelModal(hash) {
+      deleteTargetHash = hash;
+      document.getElementById('del-modal').style.display = 'flex';
+    }
+    function closeDelModal() { document.getElementById('del-modal').style.display = 'none'; }
+    async function confirmDelete(withFiles) {
+      await fetch(`/api/torrents/${deleteTargetHash}/delete?files=${withFiles}`, { method: 'POST' });
+      closeDelModal();
+      refresh();
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/torrents');
+        const data = await res.json();
+        document.getElementById('global-dl').textContent = '↓ ' + fmtSpeed(data.total_download);
+        document.getElementById('global-ul').textContent = '↑ ' + fmtSpeed(data.total_upload);
+
+        const items = (data.torrents || []).filter(t => {
+          if (currentFilter === 'Active') return t.status === 'Downloading' || t.status === 'Seeding';
+          if (currentFilter === 'Completed') return t.status === 'Done' || t.progress >= 100;
+          if (currentFilter === 'Paused') return t.status === 'Paused';
+          return true;
+        });
+
+        const listEl = document.getElementById('list');
+        if (!items.length) {
+          listEl.innerHTML = '<div class="empty">No torrents in this view. Click <strong>+ Add Torrent</strong> to begin.</div>';
+          return;
+        }
+        listEl.innerHTML = items.map(t => {
+          const isPaused = t.status === 'Paused';
+          const isDone = t.progress >= 100;
+          const isSeeding = t.status === 'Seeding';
+          
+          let rightText = isDone ? 'Completed' : `↓ ${fmtSpeed(t.download_speed)}`;
+          if (isSeeding) rightText = `↑ ${fmtSpeed(t.upload_speed)}`;
+          
+          const subRight = isDone ? '' : fmtEta(t.eta_seconds);
+          
+          let statusClass = 'downloading';
+          if (isSeeding) statusClass = 'seeding';
+          if (isDone) statusClass = 'completed';
+
+          return `
+            <div class="card">
+              <div class="card-top">
+                <div class="title" title="${t.name}">${t.name}</div>
+                <span class="badge">${t.category}</span>
+              </div>
+              <div class="card-progress">
+                <div class="progress-meta">
+                  <span class="progress-percent">${t.progress.toFixed(0)}%</span>
+                  <span>${rightText}</span>
+                </div>
+                <div class="bar-bg">
+                  <div class="bar-fill ${isSeeding ? 'seeding' : ''}" style="width:${t.progress}%"></div>
+                </div>
+                <div class="progress-meta" style="margin-top:8px; margin-bottom:0;">
+                  <span class="status-text ${statusClass}">${t.status}</span>
+                  <span style="font-weight: 500;">${subRight}</span>
+                </div>
+              </div>
+              <div class="card-bottom">
+                <div></div>
+                <div class="actions">
+                  <button class="icon-btn" onclick="togglePause('${t.info_hash}', ${isPaused})" title="${isPaused ? 'Resume' : 'Pause'}">
+                    ${isPaused ? '▶' : '⏸'}
+                  </button>
+                  <button class="icon-btn danger" onclick="openDelModal('${t.info_hash}')" title="Delete">🗑</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {}
+    }
+    setInterval(refresh, 2000);
+    refresh();
+  </script>
+</body>
+</html>

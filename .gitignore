@@ -1,0 +1,21 @@
+# Build outputs & packaged installers (published via GitHub Releases)
+*.qpkg
+*.qpkg.md5
+*.zip
+build/
+qpkg_src/build/
+qpkg_src/arm_64/
+
+# Legacy v1 scaffold (superseded by root Go package)
+qnap-torrent/
+
+# Runtime state & secrets
+config.json
+state.json
+rss_rules.json
+torrents/
+*.log
+
+# OS junk
+.DS_Store
+._*

@@ -1,0 +1,23 @@
+pkg_pre_install()
+{
+    if [ -x "$SYS_QPKG_DIR/SimpleTorrent.sh" ]; then
+        "$SYS_QPKG_DIR/SimpleTorrent.sh" stop || true
+    fi
+    if [ -d "$SYS_QPKG_DIR" ]; then
+        mkdir -p "$SYS_QPKG_DIR/.upgrade_preserve"
+        for f in config.json state.json rss_rules.json torrents; do
+            [ -e "$SYS_QPKG_DIR/$f" ] && cp -a "$SYS_QPKG_DIR/$f" "$SYS_QPKG_DIR/.upgrade_preserve/"
+        done
+    fi
+}
+
+pkg_post_install()
+{
+    if [ -d "$SYS_QPKG_DIR/.upgrade_preserve" ]; then
+        for f in config.json state.json rss_rules.json torrents; do
+            [ -e "$SYS_QPKG_DIR/.upgrade_preserve/$f" ] && rm -rf "$SYS_QPKG_DIR/$f" && cp -a "$SYS_QPKG_DIR/.upgrade_preserve/$f" "$SYS_QPKG_DIR/"
+        done
+        rm -rf "$SYS_QPKG_DIR/.upgrade_preserve"
+    fi
+    chmod 0755 "$SYS_QPKG_DIR/simple-torrent" "$SYS_QPKG_DIR/SimpleTorrent.sh"
+}

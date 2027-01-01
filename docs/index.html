@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QNAP Torrent v2.4.8 — Lightweight BitTorrent Server for QNAP NAS</title>
+  <meta name="description" content="Lightweight, self-contained BitTorrent server for QNAP ARM64 NAS (6.4 MB QPKG). Zero Docker, Transmission/4.0.5 emulation, live throughput sparkline, NAS Explorer, same-volume atomic staging, sequential downloads, FileList &amp; TPB browse, Jellyfin auto-refresh, and hardened HTTPS." />
+  <meta property="og:title" content="QNAP Torrent v2.4.8 — Lightweight BitTorrent Server for QNAP NAS" />
+  <meta property="og:description" content="Zero-Docker Go BitTorrent server packaged as a 6.4 MB QNAP ARM64 QPKG with live throughput UI, NAS Explorer, FileList &amp; TPB browse, Jellyfin auto-refresh, and hardened dual HTTP/HTTPS access." />
+  <meta property="og:image" content="https://caniculabv.github.io/qnap-torrent/screenshots/tasks-dark.png" />
+  <meta property="og:url" content="https://caniculabv.github.io/qnap-torrent/" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0D1015" />
+  <style>
+    :root {
+      --bg: #0D1015;
+      --bg-elevated: #121720;
+      --surface: #151B25;
+      --surface-raised: #1D2533;
+      --line: rgba(148, 163, 184, 0.16);
+      --line-strong: rgba(148, 163, 184, 0.28);
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --accent: #2DD4BF;
+      --accent-ink: #042F2E;
+      --crimson: #E11D48;
+      --live: #22C55E;
+      --amber: #F59E0B;
+      --bezel: #07090D;
+      --bezel-rim: rgba(255, 255, 255, 0.11);
+      --shadow-window: 0 32px 80px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --code-bg: #090C11;
+      --max: 1120px;
+    }
+
+    [data-theme="light"] {
+      --bg: #F1F5F9;
+      --bg-elevated: #E9EFF6;
+      --surface: #FFFFFF;
+      --surface-raised: #E2E8F0;
+      --line: rgba(15, 23, 42, 0.11);
+      --line-strong: rgba(15, 23, 42, 0.22);
+      --text: #0F172A;
+      --muted: #475569;
+      --accent: #0F766E;
+      --accent-ink: #FFFFFF;
+      --crimson: #DC2626;
+      --live: #15803D;
+      --amber: #D97706;
+      --bezel: #111827;
+      --bezel-rim: rgba(15, 23, 42, 0.22);
+      --shadow-window: 0 28px 64px rgba(15, 23, 42, 0.22), 0 2px 10px rgba(15, 23, 42, 0.08);
+      --code-bg: #0F172A;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    .wrap {
+      width: min(100% - 40px, var(--max));
+      margin-inline: auto;
+    }
+
+    /* Sticky navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--line-strong);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      font-size: 14.5px;
+      letter-spacing: -0.01em;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary.compact {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 14.5px;
+      border: 1px solid var(--line-strong);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-raised);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 72px;
+      position: relative;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .hero-grid > *,
+    .release-grid > *,
+    .setup-grid > * {
+      min-width: 0;
+    }
+
+    .status-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      margin-bottom: 22px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--live);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent);
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.25rem, 4.4vw, 3.35rem);
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      font-weight: 800;
+    }
+
+    .hero-lead {
+      margin: 0 0 28px;
+      font-size: clamp(1.02rem, 1.4vw, 1.14rem);
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 48ch;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      max-width: 520px;
+    }
+
+    .spec-item strong {
+      display: block;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .spec-item span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Interactive hero browser window frame */
+    .device-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .browser-frame {
+      width: 100%;
+      border-radius: 16px;
+      background: var(--bezel);
+      border: 1px solid var(--bezel-rim);
+      box-shadow: var(--shadow-window);
+      overflow: hidden;
+    }
+
+    .browser-bar {
+      height: 30px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .win-dots {
+      display: inline-flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .win-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .win-url {
+      flex: 1;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: rgba(241, 245, 249, 0.62);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 34px;
+    }
+
+    .browser-screen {
+      width: 100%;
+      aspect-ratio: 1440 / 900;
+      background: #111213;
+      cursor: zoom-in;
+      overflow: hidden;
+    }
+
+    .browser-screen img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      transition: opacity 0.2s ease;
+    }
+
+    .switcher {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 4px;
+      gap: 3px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .switcher button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .switcher button[aria-selected="true"] {
+      background: var(--surface-raised);
+      color: var(--text);
+      border-color: var(--line-strong);
+    }
+
+    .stage-caption {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      max-width: 48ch;
+      min-height: 2.6em;
+      margin: 0;
+    }
+
+    /* Sections */
+    section {
+      padding: 72px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-head {
+      max-width: 64ch;
+      margin-bottom: 40px;
+    }
+
+    .section-head h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      font-weight: 750;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    /* Gallery of real v2.4.8 screenshots */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+      align-items: start;
+    }
+
+    .shot-card {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .shot-frame {
+      border-radius: 14px;
+      background: var(--bezel);
+      padding: 5px;
+      border: 1px solid var(--bezel-rim);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+      cursor: zoom-in;
+      display: block;
+      width: 100%;
+    }
+
+    .shot-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+    }
+
+    .shot-card figcaption strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .shot-card figcaption span {
+      display: block;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* Open hairline feature ledger */
+    .ledger {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 56px;
+    }
+
+    .ledger-group {
+      padding: 28px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .ledger-group h3 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .group-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .ledger-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 12px;
+    }
+
+    .ledger-list li {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .ledger-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.62em;
+      width: 5px;
+      height: 1.5px;
+      background: var(--line-strong);
+    }
+
+    .ledger-list strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.87em;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--surface-raised);
+      color: var(--text);
+    }
+
+    /* Release notes */
+    .release-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+      gap: 48px;
+      align-items: start;
+    }
+
+    .release-lead {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px;
+    }
+
+    .release-lead-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .release-lead-top h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .release-meta {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .checksum-strip {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      word-break: break-all;
+      line-height: 1.55;
+    }
+
+    .checksum-strip strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .release-history {
+      display: grid;
+      gap: 18px;
+    }
+
+    .hist-item {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hist-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .hist-item strong {
+      display: block;
+      font-size: 14.5px;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hist-item p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Setup & Build */
+    .setup-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 48px;
+      align-items: start;
+    }
+
+    .steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 18px;
+      counter-reset: step;
+    }
+
+    .steps li {
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+
+    .steps li::before {
+      content: counter(step);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .steps strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .code-box {
+      background: var(--code-bg);
+      color: #E2E8F0;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 18px 20px;
+      overflow-x: auto;
+    }
+
+    .code-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: #94A3B8;
+      margin-bottom: 12px;
+    }
+
+    .code-box pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+
+    .copy-btn {
+      background: rgba(148, 163, 184, 0.14);
+      color: #E2E8F0;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .copy-btn:hover {
+      background: rgba(148, 163, 184, 0.24);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 32px 0 44px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 7, 11, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-height: 90vh;
+      max-width: min(94vw, 1280px);
+      border-radius: 14px;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid,
+      .release-grid,
+      .setup-grid,
+      .gallery-grid,
+      .ledger {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+
+      .ledger {
+        gap: 0;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .wrap {
+        width: min(100% - 28px, var(--max));
+      }
+
+      .hero {
+        padding: 36px 0 56px;
+      }
+
+      .spec-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .gallery-grid {
+        gap: 20px;
+      }
+
+      section {
+        padding: 52px 0;
+      }
+
+      .topbar-inner {
+        gap: 10px;
+      }
+
+      .brand {
+        font-size: 14px;
+        gap: 8px;
+      }
+
+      .btn-primary.compact {
+        padding: 0 11px;
+        font-size: 12.5px;
+      }
+
+      .download-ver {
+        display: none;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 8.2vw, 2.5rem);
+      }
+
+      .code-box pre {
+        font-size: 12.5px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .browser-screen img {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="6" rx="1.5"/>
+            <rect x="3" y="14" width="18" height="6" rx="1.5"/>
+            <line x1="7" y1="7" x2="7.01" y2="7"/>
+            <line x1="7" y1="17" x2="7.01" y2="17"/>
+          </svg>
+        </span>
+        <span>QNAP Torrent</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#screens">Screens</a>
+        <a href="#features">Features</a>
+        <a href="#whats-new">What's new</a>
+        <a href="#setup">Setup</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch to light theme" title="Toggle theme">
+          <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+        <a class="btn-primary compact" href="https://github.com/caniculabv/qnap-torrent/releases/latest/download/SimpleTorrent_2.4.8_arm_64.qpkg">Download<span class="download-ver"> v2.4.8</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" style="border-top:none;">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="status-line">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Release v2.4.8 · Go 1.27 · QNAP ARM64 QPKG</span>
+          </div>
+
+          <h1>A fast, lightweight BitTorrent server for QNAP NAS.</h1>
+          <p class="hero-lead">
+            Manage downloads, browse trackers, inspect multi-volume shares, and refresh Jellyfin libraries in one 6.4 MB native QPKG — with Transmission/4.0.5 emulation, hardened HTTPS, and zero Docker.
+          </p>
+
+          <div class="cta-row">
+            <a class="btn-primary" href="https://github.com/caniculabv/qnap-torrent/releases/latest/download/SimpleTorrent_2.4.8_arm_64.qpkg">
+              Download QPKG (6.4 MB)
+            </a>
+            <a class="btn-secondary" href="https://github.com/caniculabv/qnap-torrent">
+              View source on GitHub
+            </a>
+          </div>
+
+          <div class="spec-strip">
+            <div class="spec-item">
+              <strong>6.4 MB</strong>
+              <span>ARM64 QPKG</span>
+            </div>
+            <div class="spec-item">
+              <strong>Go 1.27</strong>
+              <span>Static binary</span>
+            </div>
+            <div class="spec-item">
+              <strong>28</strong>
+              <span>Category icons</span>
+            </div>
+            <div class="spec-item">
+              <strong>:8094/95</strong>
+              <span>LAN &amp; HTTPS</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-stage">
+          <div class="browser-frame">
+            <div class="browser-bar" aria-hidden="true">
+              <span class="win-dots"><span></span><span></span><span></span></span>
+              <span class="win-url" id="heroUrl">nas.local:8094/SimpleTorrent/</span>
+            </div>
+            <div class="browser-screen" id="heroScreenTrigger" role="button" tabindex="0" aria-label="Zoom screenshot">
+              <img id="heroScreenImg" src="screenshots/tasks-dark.png" alt="QNAP Torrent v2.4.8 Tasks dashboard with live 30-second throughput sparkline" />
+            </div>
+          </div>
+
+          <div class="switcher" role="tablist" aria-label="Web UI screen preview">
+            <button type="button" role="tab" aria-selected="true" data-src="screenshots/tasks-dark.png" data-light-src="screenshots/tasks-light.png" data-url="nas.local:8094/SimpleTorrent/" data-caption="Live 30-second DL/UL sparkline, bento speeds, TS-230 temperature &amp; free space, segmented filters, and Command Palette.">Tasks</button>
+            <button type="button" role="tab" aria-selected="false" data-src="screenshots/browse-dark.png" data-url="nas.local:8094/SimpleTorrent/#browse" data-caption="Built-in FileList API browser with 28 embedded category icons, freeleech filter, IMDb search, and one-tap Load.">Browse</button>
+            <button type="button" role="tab" aria-selected="false" data-src="screenshots/explorer-dark.png" data-url="nas.local:8094/SimpleTorrent/#explorer" data-caption="Multi-volume NAS Explorer reading QNAP SMB shares, per-volume capacity bars, CPU temp badge, and inline mkdir.">Explorer</button>
+            <button type="button" role="tab" aria-selected="false" data-src="screenshots/details-dark.png" data-url="nas.local:8094/SimpleTorrent/#details" data-caption="Peers, seeders, ratio, pieces progress, Sequential Download toggle, and automatically redacted tracker URLs.">Details</button>
+          </div>
+
+          <p id="heroCaption" class="stage-caption">Live 30-second DL/UL sparkline, bento speeds, TS-230 temperature &amp; free space, segmented filters, and Command Palette.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="screens">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Inside v2.4.8</h2>
+          <p>Captured directly from the embedded Web UI using sample open-source torrents. Click any screen to inspect it full size — toggle Dark/Light theme above to compare Tasks parity.</p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="shot-card">
+            <button type="button" class="shot-frame" data-lightbox="screenshots/tasks-dark.png" data-lightbox-light="screenshots/tasks-light.png" aria-label="Zoom Tasks dashboard screenshot">
+              <img id="galleryTasksImg" src="screenshots/tasks-dark.png" data-dark-src="screenshots/tasks-dark.png" data-light-src="screenshots/tasks-light.png" alt="QNAP Torrent Tasks dashboard with live throughput chart" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Tasks &amp; Live Throughput</strong>
+              <span>30-second canvas sparkline with peak badge, DL/UL bento speeds, instant Turtle Mode pill, Command Palette (<code>⌘K</code>), and Light/Dark theme parity.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button type="button" class="shot-frame" data-lightbox="screenshots/browse-dark.png" aria-label="Zoom Browse tab screenshot">
+              <img src="screenshots/browse-dark.png" alt="QNAP Torrent FileList Browse view with category icons" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Integrated Tracker Browse</strong>
+              <span>Search FileList (or fallback to ThePirateBay) with 28 embedded category icons, <code>FL Only</code>, IMDb <code>tt…</code> lookup, sort controls, and release detail cards.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button type="button" class="shot-frame" data-lightbox="screenshots/explorer-dark.png" aria-label="Zoom NAS Explorer screenshot">
+              <img src="screenshots/explorer-dark.png" alt="QNAP Torrent NAS Explorer showing multi-volume storage" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>NAS Explorer &amp; Volumes</strong>
+              <span>Reads QNAP SMB shares from <code>/etc/config/smb.conf</code>, displays live CPU temperature and free space per volume, filters system junk, and creates folders inline.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button type="button" class="shot-frame" data-lightbox="screenshots/details-dark.png" aria-label="Zoom Torrent Details screenshot">
+              <img src="screenshots/details-dark.png" alt="QNAP Torrent Details modal with sanitized trackers" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Torrent Details &amp; Privacy</strong>
+              <span>Live peer/seeder counts, share ratio, piece completion, one-tap Sequential Download toggle, file selector jump, and redacted private tracker passkeys.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Built for QNAP hardware</h2>
+          <p>Runs natively on ARM64 QTS/QuTS with a single statically linked Go binary and zero external runtime dependencies or containers.</p>
+        </div>
+
+        <div class="ledger">
+          <div class="ledger-group">
+            <h3><span class="group-dot" style="background:var(--accent);"></span>Download engine &amp; tasks</h3>
+            <ul class="ledger-list">
+              <li><strong>Private tracker compliant:</strong> Emulates <code>Transmission/4.0.5</code> peer ID (<code>-TR4050-…</code>) and User-Agent with DHT and PEX disabled (<code>NoDHT</code>, <code>DisablePEX</code>).</li>
+              <li><strong>Pre-download file selection:</strong> Inspect <code>.torrent</code> files or stage magnets with a 30-minute abandoned-stage reaper, folder tree view, and <code>All / Video Only / + Subtitles / None</code> presets.</li>
+              <li><strong>Sequential mode &amp; Turtle cap:</strong> Toggle <code>SEQ</code> piece ordering per torrent for early playback and cap DL/UL speeds live via <code>golang.org/x/time/rate</code>.</li>
+              <li><strong>Bulk actions &amp; Command Palette:</strong> Drag-and-drop <code>.torrent</code> overlay, multi-magnet paste, Pause/Resume All, and <code>⌘K</code> / <code>Ctrl+K</code> quick navigation.</li>
+            </ul>
+          </div>
+
+          <div class="ledger-group">
+            <h3><span class="group-dot" style="background:var(--live);"></span>NAS storage &amp; packaging</h3>
+            <ul class="ledger-list">
+              <li><strong>Same-volume atomic staging:</strong> Downloads into hidden <code>.simpletorrent_tmp</code> on the target volume and moves via an O(1) rename once complete (toggleable in Settings).</li>
+              <li><strong>Multi-volume NAS Explorer:</strong> Discovers QNAP volumes and SMB shares automatically, displays live free space and <code>thermal_zone0</code> CPU temp, and hides system folders like <code>@Recycle</code> and <code>.@__thumb</code>.</li>
+              <li><strong>Upgrade-safe QPKG:</strong> <code>package_routines</code> preserves <code>config.json</code>, <code>state.json</code>, <code>rss_rules.json</code>, and <code>torrents/</code> across App Center upgrades.</li>
+              <li><strong>Zero CGO footprint:</strong> Cross-compiled with <code>GOOS=linux GOARCH=arm64 CGO_ENABLED=0</code> using <code>anacrolix/torrent v1.64.0</code>; single 6.4 MB QPKG installer.</li>
+            </ul>
+          </div>
+
+          <div class="ledger-group">
+            <h3><span class="group-dot" style="background:var(--amber);"></span>Browse, RSS &amp; Jellyfin</h3>
+            <ul class="ledger-list">
+              <li><strong>FileList API browser:</strong> 28 embedded category icons, IMDb ID search, freeleech filtering, rich metadata details modal, and pre-download disk-space warnings before queuing.</li>
+              <li><strong>ThePirateBay search fallback:</strong> Queries <code>apibay.org</code> (with <code>piratebay.party</code> fallback) to search and queue magnets directly onto the NAS.</li>
+              <li><strong>RSS auto-download worker:</strong> Background polling with regex include/exclude rules, feed browser endpoint, and persistent seen history.</li>
+              <li><strong>Jellyfin auto-refresh:</strong> Debounced <code>POST /Library/Refresh</code> call whenever downloads finish, with a built-in <code>/System/Info</code> connection test.</li>
+            </ul>
+          </div>
+
+          <div class="ledger-group">
+            <h3><span class="group-dot" style="background:var(--crimson);"></span>Security &amp; reverse proxy</h3>
+            <ul class="ledger-list">
+              <li><strong>Dual HTTP / HTTPS listeners:</strong> Port <code>:8094</code> serves LAN-only HTTP (RFC1918 + loopback) with CSP and <code>SAMEORIGIN</code>; port <code>:8095</code> serves hardened HTTPS using <code>/etc/stunnel/stunnel.pem</code>.</li>
+              <li><strong>Constant-time auth &amp; lockout:</strong> External API calls require <code>X-API-Token</code> verified via <code>subtle.ConstantTimeCompare</code>, with a 15-minute lockout after 5 failures and disk deletion disabled externally.</li>
+              <li><strong>QNAP proxy compatible:</strong> Supports <code>QPKG_PROXY_PATH="/SimpleTorrent"</code> and collapses duplicate slashes behind QTS reverse proxy.</li>
+              <li><strong>Credential redaction:</strong> Strips FileList passkeys, Jellyfin API keys, and tracker tokens from error messages, logs, and API responses.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="whats-new">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>What's new in v2.4.8</h2>
+          <p>Current ARM64 QPKG release with full source, unit tests, and reproducible QDK packaging.</p>
+        </div>
+
+        <div class="release-grid">
+          <div class="release-lead">
+            <div class="release-lead-top">
+              <h3>QNAP Torrent v2.4.8</h3>
+              <span class="release-meta">6.4 MB (6,691,678 bytes) · arm_64 · latest</span>
+            </div>
+            <ul class="ledger-list">
+              <li><strong>Refined Expressive Web UI:</strong> Unified Inter + JetBrains Mono dark/light interface with 30-second live throughput sparkline, responsive mobile bottom-sheet modals, and instant filter/search toggles.</li>
+              <li><strong>Hardened Dual-Port Security:</strong> LAN-restricted HTTP (<code>:8094</code>) paired with TLS HTTPS (<code>:8095</code>), constant-time <code>X-API-Token</code> validation, 5-strike external IP lockout, and blocked remote disk deletion.</li>
+              <li><strong>Full Media Pipeline:</strong> FileList API browse &amp; release details with 28 embedded category icons, same-volume atomic staging, sequential download mode, RSS worker, and debounced Jellyfin library refresh.</li>
+              <li><strong>Verified Test Suite:</strong> All Go unit tests pass covering FileList redaction, Jellyfin integration, NAS volume browser, proxy auth middleware, atomic staging, and Turtle Mode rate limiters.</li>
+            </ul>
+            <div class="checksum-strip">
+              <strong>SHA-256:</strong> 3f045ef3f33fbf34908ca394817f849ee1ad7bb519aff37337781223743ecc36<br />
+              <strong>MD5:</strong> fb8764c28d1bcd1c21ae7fca595d3df1
+            </div>
+          </div>
+
+          <div class="release-history">
+            <div class="hist-item">
+              <strong>v2.4.5–v2.4.8 · Dec 26–31, 2026</strong>
+              <p>Hardened HTTPS/LAN security middleware, updated QPKG build script for Docker and macOS QDK, and iterative Web UI polish.</p>
+            </div>
+            <div class="hist-item">
+              <strong>v2.4.3–v2.4.4 · Dec 24, 2026</strong>
+              <p>Embedded 28 category PNG icons via <code>go:embed</code> and added enriched FileList release details lookup.</p>
+            </div>
+            <div class="hist-item">
+              <strong>v2.4.0–v2.4.2 · Dec 24, 2026</strong>
+              <p>Added same-volume temp staging (<code>.simpletorrent_tmp</code>), sequential piece prioritization, and debounced Jellyfin auto-refresh.</p>
+            </div>
+            <div class="hist-item">
+              <strong>v2.3.0–v2.3.2 · Dec 24, 2026</strong>
+              <p>Introduced multi-volume NAS Explorer, QTS reverse-proxy auth tests, and private-tracker FileList API browse.</p>
+            </div>
+            <div class="hist-item">
+              <strong>v1.0.0–v2.0.0 · Dec 18–21, 2026</strong>
+              <p>Initial ARM64 Go BitTorrent engine, QDK packaging pipeline, and upgrade-preserving install routines.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Setup &amp; build from source</h2>
+          <p>Install the ready-made ARM64 QPKG via QNAP App Center, or compile and package from source with Go and QDK (or Docker).</p>
+        </div>
+
+        <div class="setup-grid">
+          <ol class="steps">
+            <li>
+              <div>
+                <strong>Download the ARM64 QPKG</strong>
+                Grab <code>SimpleTorrent_2.4.8_arm_64.qpkg</code> from GitHub Releases and optionally verify its SHA-256 checksum above.
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Install in QNAP App Center</strong>
+                Open <em>App Center → Install Manually</em>, select the <code>.qpkg</code>, and install. Upgrades automatically preserve your config, torrent state, and RSS rules.
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Open on LAN or configure HTTPS token</strong>
+                Visit <code>http://&lt;nas-ip&gt;:8094</code> (or QTS proxy path <code>/SimpleTorrent/</code>) on your local network. For remote API clients on <code>:8095</code>, pass the generated <code>api_token</code> from <code>config.json</code> via <code>X-API-Token</code>.
+              </div>
+            </li>
+          </ol>
+
+          <div class="code-box">
+            <div class="code-box-head">
+              <span>Test &amp; build ARM64 QPKG (Go + Docker or QDK)</span>
+              <button id="copyBuildBtn" class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre id="buildSnippet">git clone https://github.com/caniculabv/qnap-torrent.git
+cd qnap-torrent
+go test ./...
+./build_qpkg.sh</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>QNAP Torrent v2.4.8 · Go &amp; native QNAP ARM64 QPKG</span>
+      <div class="footer-links">
+        <a href="https://github.com/caniculabv/qnap-torrent">Repository</a>
+        <a href="https://github.com/caniculabv/qnap-torrent/releases/tag/v2.4.8">Release v2.4.8</a>
+        <a href="https://github.com/caniculabv/qnap-torrent/issues">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Full-size screenshot preview">
+    <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Close preview">×</button>
+    <img id="lightboxImg" src="" alt="" />
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      const heroImg = document.getElementById('heroScreenImg');
+      const heroUrl = document.getElementById('heroUrl');
+      const heroCaption = document.getElementById('heroCaption');
+      const galleryTasksImg = document.getElementById('galleryTasksImg');
+      const tabs = document.querySelectorAll('.switcher button');
+
+      function syncThemedScreenshots(mode) {
+        const isLight = mode === 'light';
+        const activeTab = document.querySelector('.switcher button[aria-selected="true"]');
+        if (activeTab && activeTab.dataset.lightSrc) {
+          heroImg.src = isLight ? activeTab.dataset.lightSrc : activeTab.dataset.src;
+        }
+        if (galleryTasksImg) {
+          galleryTasksImg.src = isLight ? galleryTasksImg.dataset.lightSrc : galleryTasksImg.dataset.darkSrc;
+        }
+      }
+
+      function applyTheme(mode) {
+        root.setAttribute('data-theme', mode);
+        try { localStorage.setItem('qnap-torrent-site-theme', mode); } catch (_) {}
+        const isLight = mode === 'light';
+        themeToggle.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+        metaTheme.setAttribute('content', isLight ? '#F1F5F9' : '#0D1015');
+        themeIcon.innerHTML = isLight
+          ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+          : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+        syncThemedScreenshots(mode);
+      }
+
+      try {
+        const saved = localStorage.getItem('qnap-torrent-site-theme');
+        if (saved === 'light' || saved === 'dark') applyTheme(saved);
+      } catch (_) {}
+
+      themeToggle.addEventListener('click', () => {
+        applyTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+      });
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tabs.forEach((b) => b.setAttribute('aria-selected', 'false'));
+          btn.setAttribute('aria-selected', 'true');
+          const isLight = root.getAttribute('data-theme') === 'light';
+          heroImg.src = (isLight && btn.dataset.lightSrc) ? btn.dataset.lightSrc : btn.dataset.src;
+          heroUrl.textContent = btn.dataset.url || 'nas.local:8094/SimpleTorrent/';
+          heroCaption.textContent = btn.dataset.caption;
+        });
+      });
+
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxClose = document.getElementById('lightboxClose');
+
+      function openLightbox(src, alt) {
+        lightboxImg.src = src;
+        lightboxImg.alt = alt || 'QNAP Torrent screenshot';
+        lightbox.classList.add('open');
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        lightboxImg.src = '';
+      }
+
+      document.getElementById('heroScreenTrigger').addEventListener('click', () => {
+        openLightbox(heroImg.src, heroImg.alt);
+      });
+      document.getElementById('heroScreenTrigger').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openLightbox(heroImg.src, heroImg.alt);
+        }
+      });
+
+      document.querySelectorAll('[data-lightbox]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const isLight = root.getAttribute('data-theme') === 'light';
+          const src = (isLight && el.dataset.lightboxLight) ? el.dataset.lightboxLight : el.dataset.lightbox;
+          const img = el.querySelector('img');
+          openLightbox(src, img ? img.alt : 'QNAP Torrent screenshot');
+        });
+      });
+
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox || e.target === lightboxClose) closeLightbox();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.classList.contains('open')) closeLightbox();
+      });
+
+      const copyBtn = document.getElementById('copyBuildBtn');
+      const snippet = document.getElementById('buildSnippet');
+      copyBtn.addEventListener('click', () => {
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(snippet.textContent).then(() => {
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1600);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
